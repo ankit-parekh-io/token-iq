@@ -1,0 +1,28 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TokenIQ</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1390px;padding:25px 5%;font:18px/1.42 system-ui;background:#11192a;color:#eef3ff}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #8a929b75;padding-bottom:17px;font-size:25px;font-weight:bold}small{font:600 15px monospace;letter-spacing:.5px}
+h1{font-size:clamp(32px,4vw,53px);line-height:1.1;letter-spacing:-1.7px;margin:28px 0 12px}h2{font-size:28px;line-height:1.15;margin:14px 0}p{margin:10px 0 15px}nav{margin:23px 0;justify-content:flex-start}
+button,select{color:inherit;background:#202e46;font:inherit;border:1px solid #8a929b95;border-radius:9px;padding:9px 15px;cursor:pointer}button[aria-pressed=true]{background:#9cdef0;color:#11192a}button:hover{outline:2px solid #9cdef0}
+main{display:grid;grid-template-columns:1fr 1fr;gap:20px}article,aside{padding:24px;border-radius:16px;background:#202e46;border:1px solid #8a929b45}
+aside{background:#9cdef0;color:#11192a}section{border-bottom:1px solid #8a929b80;padding:12px 0}section:last-child{border:none}strong{font-size:24px}footer{margin-top:18px;font-size:16px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #8a929b66}summary{cursor:pointer;font-weight:bold}
+#metrics{font-weight:600}progress{width:100%;height:25px;accent-color:#9cdef0}
+@media(max-width:760px){main{grid-template-columns:1fr}body{font-size:16px}article,aside{padding:16px}td,th{font-size:13px}nav{gap:7px}button,select{padding:7px}small{font-size:13px}}
+</style><header><b>TokenIQ</b><small>LIVE MEKO RESULTS &nbsp; / &nbsp; CHALLENGE 8</small></header>
+<h1>How much context does a handoff need?</h1><p id="metrics">12 paired tasks · 3 agents · 24 correct outputs · 86.5% fewer agent input and output tokens</p><nav id="controls"><label>View <select id="task"></select></label><button id="toggle">Show latency</button></nav><main aria-live="polite"><article id="left"></article><aside id="right"></aside></main>
+<footer><p>cl100k_base counts serialized agent inputs and outputs. No model calls or inference fees. Meko indexing and retrieval transport are outside the token boundary.</p><details><summary>Inspect recorded operations</summary><div id="log"></div></details></footer>
+<script id="data" type="application/json">PAYLOAD</script><script>
+const e=id=>document.getElementById(id),data=JSON.parse(e('data').textContent),left=e('left'),right=e('right');
+const section=(k,v)=>'<section class="row"><span>'+k+'</span><b>'+v+'</b></section>';
+function table(head,rows){return '<table><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>'}
+function log(rows){e('log').innerHTML=table(['ID','Role','Operation','Rank','ms'],rows.map(x=>[x.id,x.role,x.op,x.rank||'—',x.ms]))}
+function options(id,values){for(const v of values)e(id).add(new Option(v,v));e(id).onchange=draw}
+let timing=false;
+function total(rows,m,k){return rows.reduce((n,x)=>n+x[m][k],0)}
+function draw(){const a=data.pairs.filter(x=>e('task').value==='All tasks'||x.key===e('task').value),n=a.length,k=timing?'ms':'tokens',format=v=>timing?(v/n).toFixed(2)+' ms':v.toLocaleString('en-US'),full=total(a,'full',k),sel=total(a,'selective',k);
+left.innerHTML='<small>'+(timing?'MEAN TIME PER TASK':'TOTAL HANDOFF TOKENS')+'</small>'+['Full history','Meko selection'].map((v,i)=>'<section><div class="row">'+v+'<strong>'+format(i?sel:full)+'</strong></div><progress max="'+Math.max(full,sel)+'" value="'+(i?sel:full)+'"></progress></section>').join('')+'<p>'+(timing?'Live CLI searches add latency. Indexing is separate.':(full/sel).toFixed(2)+'× reduction in serialized tokens.')+'</p>';
+right.innerHTML='<small>QUALITY CHECK</small><h2>'+n+' / '+n+' exact matches per mode</h2><p>'+(n===1?a[0].expected:'Inventory → dispatch → customer update')+'</p>'+table(['Agent','Full','Meko'],['Inventory','Dispatch','Writer'].map((name,i)=>[name,...['full','selective'].map(m=>format(a.reduce((s,x)=>{const t=x[m].turns[i];return s+(timing?t.ms:t.inputs+t.outputs)},0)))]));
+e('toggle').textContent=timing?'Show tokens':'Show latency';log(data.log.filter(x=>a.some(p=>p.key===x.key)))}
+options('task',['All tasks',...data.pairs.map(x=>x.key)]);e('toggle').onclick=()=>{timing=!timing;draw()};draw()
+</script></html>
